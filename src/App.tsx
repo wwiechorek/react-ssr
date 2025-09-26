@@ -1,41 +1,21 @@
 import { RouterProvider, Link, Outlet, createRouter, createRoute, createRootRoute } from '@tanstack/react-router'
 import { Suspense, type CSSProperties } from 'react'
-
-const DATA_SOURCE = 'https://api.sampleapis.com/coffee/hot'
-
-type CoffeeRecipe = {
-  id: number
-  title: string
-  description: string
-  ingredients: string[]
-}
-
-const loadHomeData = async (): Promise<CoffeeRecipe[]> => {
-  const response = await fetch(DATA_SOURCE)
-
-  if (!response.ok) {
-    throw new Error('Não foi possível carregar os dados de café agora. Tente novamente mais tarde.')
-  }
-
-  await new Promise(resolve => setTimeout(resolve, 2000));
-
-  const recipes: CoffeeRecipe[] = await response.json()
-
-  return recipes.slice(0, 4)
-}
+import { loadHomeData } from './pages/home_loader'
+import HomePage from './pages/home'
+import AboutPage from './pages/about'
 
 const rootRoute = createRootRoute({
   component: RootLayout,
 })
 
-const homeRoute = createRoute({
+export const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
   loader: loadHomeData,
   component: HomePage,
 })
 
-const aboutRoute = createRoute({
+export const aboutRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'about',
   component: AboutPage,
@@ -82,50 +62,6 @@ function RootLayout() {
       </main>
       <footer style={footerStyle}>© {new Date().getFullYear()} Super App</footer>
     </div>
-  )
-}
-
-function HomePage() {
-  const recipes = homeRoute.useLoaderData()
-
-  return (
-    <section style={cardStyle}>
-      <h2>Bem-vindo!</h2>
-      <p>
-        Para demonstrar o pré-carregamento, buscamos receitas reais de café de uma API pública.
-        Passe o mouse sobre os links para notar o carregamento antecipado.
-      </p>
-      <ul style={listStyle}>
-        {recipes.map((recipe) => (
-          <li key={recipe.id} style={listItemStyle}>
-            <h3 style={{ marginBottom: '0.25rem' }}>{recipe.title}</h3>
-            <p style={{ marginTop: 0 }}>{recipe.description}</p>
-            <strong>Ingredientes:</strong>
-            <ul style={{ paddingLeft: '1.25rem', marginTop: '0.25rem' }}>
-              {recipe.ingredients.map((ingredient) => (
-                <li key={ingredient}>{ingredient}</li>
-              ))}
-            </ul>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
-
-function AboutPage() {
-  return (
-    <section style={cardStyle}>
-      <h2>Sobre o Super App</h2>
-      <p>
-        Este pequeno exemplo usa TanStack Router v1 com carregamento de dados e estados de pending. É um ponto
-        de partida para evoluir a navegação da aplicação real.
-      </p>
-      <p>
-        A configuração de <code>defaultPreload</code> como <code>intent</code> faz com que o TanStack Router faça o preload
-        dos dados quando o usuário demonstra interesse em navegar, entregando uma experiência mais fluida.
-      </p>
-    </section>
   )
 }
 
@@ -184,26 +120,12 @@ const mainStyle: CSSProperties = {
   padding: '2rem',
 }
 
-const cardStyle: CSSProperties = {
+export const cardStyle: CSSProperties = {
   background: '#fff',
   borderRadius: '0.75rem',
   padding: '1.5rem',
   boxShadow: '0 12px 30px rgba(15, 23, 42, 0.08)',
   maxWidth: '720px',
-}
-
-const listStyle: CSSProperties = {
-  listStyle: 'none',
-  padding: 0,
-  margin: '1.5rem 0 0',
-  display: 'grid',
-  gap: '1rem',
-}
-
-const listItemStyle: CSSProperties = {
-  background: '#f1f5f9',
-  borderRadius: '0.5rem',
-  padding: '1rem',
 }
 
 const footerStyle: CSSProperties = {
