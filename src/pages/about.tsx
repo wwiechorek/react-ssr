@@ -1,4 +1,4 @@
-import { cardStyle } from "../App";
+import { cardStyle } from "../style";
 
 function AboutPage() {
   return (

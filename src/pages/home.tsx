@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react"
-import { cardStyle, homeRoute } from "../App"
+import { cardStyle } from "../style"
+import { homeRoute } from "../router"
 
 function HomePage() {
   const recipes = homeRoute.useLoaderData()
