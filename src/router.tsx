@@ -1,9 +1,9 @@
-import { createRootRoute, createRoute, createRouter, Link, Outlet } from "@tanstack/react-router"
-import { loadHomeData } from "./pages/home_loader"
-import HomePage from "./pages/home"
+import { createRootRoute, createRoute, createRouter, lazyRouteComponent, Link, Outlet } from "@tanstack/react-router"
 import AboutPage from "./pages/about"
 import { activeLinkStyle, cardStyle, footerStyle, headerStyle, layoutStyle, linkStyle, mainStyle, navStyle } from "./style"
 import { Suspense } from "react"
+
+const homeLoader = () => import('./pages/home_loader').then(x => x.loadHomeData())
 
 const rootRoute = createRootRoute({
   component: RootLayout,
@@ -12,8 +12,9 @@ const rootRoute = createRootRoute({
 export const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
-  loader: loadHomeData,
-  component: HomePage,
+  loader: homeLoader,
+  component: lazyRouteComponent(() => import('./pages/home')),
+  pendingComponent: lazyRouteComponent(() => import('./pages/home_loading')),
 })
 
 export const aboutRoute = createRoute({
@@ -22,11 +23,16 @@ export const aboutRoute = createRoute({
   component: AboutPage,
 })
 
-const routeTree = rootRoute.addChildren([homeRoute, aboutRoute])
+export const loadRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'load',
+  component: lazyRouteComponent(() => import("./pages/loadRoute")),
+})
+
+const routeTree = rootRoute.addChildren([homeRoute, aboutRoute, loadRoute])
 
 const router = createRouter({
   routeTree,
-  defaultPreload: 'intent',
   defaultPendingMs: 0,
   defaultErrorComponent: RouteError,
   defaultPendingComponent: Loading,
@@ -50,6 +56,9 @@ function RootLayout() {
           </Link>
           <Link to="/about" preload="intent" activeProps={{ style: activeLinkStyle }} style={linkStyle}>
             Sobre
+          </Link>
+          <Link to="/load" activeProps={{ style: activeLinkStyle }} style={linkStyle}>
+            Load
           </Link>
         </nav>
       </header>
