@@ -1,4 +1,4 @@
-import { createRootRoute, createRoute, createRouter, lazyRouteComponent, Link, Outlet } from "@tanstack/react-router"
+import { createRootRoute, createRoute, createRouter, HeadContent, lazyRouteComponent, Link, Outlet, Scripts } from "@tanstack/react-router"
 import AboutPage from "./pages/about"
 import { activeLinkStyle, cardStyle, footerStyle, headerStyle, layoutStyle, linkStyle, mainStyle, navStyle } from "./style"
 import { Suspense } from "react"
@@ -15,12 +15,23 @@ export const homeRoute = createRoute({
   loader: homeLoader,
   component: lazyRouteComponent(() => import('./pages/home')),
   pendingComponent: lazyRouteComponent(() => import('./pages/home_loading')),
+  head: ({ match }) => {
+    const data = match.loaderData?.[0]?.title
+    return {
+      meta: [
+        { title: 'Hello . ' + data },
+      ]
+    }
+  }
 })
 
 export const aboutRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'about',
   component: AboutPage,
+  head: () => ({
+    meta: [{ title: 'Sobre · Super App' }, { name: 'description', content: 'Sobre o projeto' }],
+  }),
 })
 
 export const loadRoute = createRoute({
@@ -47,28 +58,37 @@ declare module '@tanstack/react-router' {
 
 function RootLayout() {
   return (
-    <div style={layoutStyle}>
-      <header style={headerStyle}>
-        <h1 style={{ margin: 0 }}>Super App</h1>
-        <nav style={navStyle}>
-          <Link to="/" preload="intent" activeProps={{ style: activeLinkStyle }} style={linkStyle}>
-            Home
-          </Link>
-          <Link to="/about" preload="intent" activeProps={{ style: activeLinkStyle }} style={linkStyle}>
-            Sobre
-          </Link>
-          <Link to="/load" activeProps={{ style: activeLinkStyle }} style={linkStyle}>
-            Load
-          </Link>
-        </nav>
-      </header>
-      <main style={mainStyle}>
-        <Suspense fallback={<SuspenseLoading />}>
-          <Outlet />
-        </Suspense>
-      </main>
-      <footer style={footerStyle}>© {new Date().getFullYear()} Super App</footer>
-    </div>
+    <html>
+      <head>
+        <HeadContent />
+      </head>
+      <body>
+
+        <div style={layoutStyle}>
+          <header style={headerStyle}>
+            <h1 style={{ margin: 0 }}>Super App</h1>
+            <nav style={navStyle}>
+              <Link to="/" preload="intent" activeProps={{ style: activeLinkStyle }} style={linkStyle}>
+                Home
+              </Link>
+              <Link to="/about" preload="intent" activeProps={{ style: activeLinkStyle }} style={linkStyle}>
+                Sobre
+              </Link>
+              <Link to="/load" activeProps={{ style: activeLinkStyle }} style={linkStyle}>
+                Load
+              </Link>
+            </nav>
+          </header>
+          <main style={mainStyle}>
+            <Suspense fallback={<SuspenseLoading />}>
+              <Outlet />
+            </Suspense>
+          </main>
+          <footer style={footerStyle}>© {new Date().getFullYear()} Super App</footer>
+        </div>
+        <Scripts />
+      </body>
+    </html>
   )
 }
 
