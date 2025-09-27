@@ -139,7 +139,6 @@ function RootLayout() {
 
   return (
     <LazyLanguage lang={'ptBR'}>
-      <HeadContent />
       <div style={layoutStyle}>
         <header style={headerStyle}>
           <div style={headerStackStyle}>
