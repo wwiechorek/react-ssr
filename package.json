@@ -4,8 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "dev:ssr": "NODE_ENV=development node server.mjs",
+    "dev": "NODE_ENV=development node server.mjs",
     "build": "tsc -b && vite build --outDir dist/client --manifest && vite build --ssr src/entry-server.tsx --outDir dist/server",
     "lint": "eslint .",
     "serve": "NODE_ENV=production node server.mjs",

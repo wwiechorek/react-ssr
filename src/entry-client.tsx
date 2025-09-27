@@ -5,7 +5,7 @@ import { createAppRouter } from "./router"
 
 const router = createAppRouter()
 
-const rootElement = document.getElementById("root")!
+const rootElement = document.body!
 const app = (
   <StrictMode>
     <RouterClient router={router} />
