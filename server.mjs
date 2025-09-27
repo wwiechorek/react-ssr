@@ -1,18 +1,29 @@
 import fs from "node:fs"
 import path from "node:path"
-import { fileURLToPath } from "node:url"
+import { fileURLToPath, pathToFileURL } from "node:url"
 import express from "express"
 import { PassThrough } from "node:stream"
 
 const isProd = process.env.NODE_ENV === "production"
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
-const manifestPath = isProd
-  ? path.resolve(__dirname, "dist/client/.vite/manifest.json")
-  : undefined
-const manifest = manifestPath ? JSON.parse(fs.readFileSync(manifestPath, "utf-8")) : undefined
 
-const renderPreloadLinks = (modules = []) => {
+const resolveBuildRoot = () => {
+  const candidates = [
+    __dirname,
+    path.resolve(__dirname, "dist"),
+  ]
+
+  for (const candidate of candidates) {
+    if (fs.existsSync(path.join(candidate, "client"))) {
+      return candidate
+    }
+  }
+
+  return path.resolve(__dirname, "dist")
+}
+
+const renderPreloadLinks = (modules = [], manifest) => {
   if (!manifest) return ""
 
   let links = ""
@@ -44,6 +55,9 @@ const renderPreloadLinks = (modules = []) => {
 async function createServer() {
   const app = express()
   let vite
+  let manifest
+  let buildRoot
+  let clientDir
 
   if (!isProd) {
     const { createServer: createViteServer } = await import("vite")
@@ -56,8 +70,13 @@ async function createServer() {
     const compression = (await import("compression")).default
     const serveStatic = (await import("serve-static")).default
 
+    buildRoot = resolveBuildRoot()
+    clientDir = path.join(buildRoot, "client")
+    const manifestFile = path.join(clientDir, ".vite/manifest.json")
+    manifest = JSON.parse(fs.readFileSync(manifestFile, "utf-8"))
+
     app.use(compression())
-    app.use(serveStatic(path.resolve(__dirname, "dist/client"), { index: false }))
+    app.use(serveStatic(clientDir, { index: false }))
   }
 
   app.use("*", async (req, res) => {
@@ -72,12 +91,19 @@ async function createServer() {
         template = await vite.transformIndexHtml(url, indexHtml)
         render = (await vite.ssrLoadModule("/src/entry-server.tsx")).render
       } else {
-        template = fs.readFileSync(path.resolve(__dirname, "dist/client/index.html"), "utf-8")
-        render = (await import("./dist/server/entry-server.js")).render
+        const runtimeRoot = buildRoot ?? resolveBuildRoot()
+        clientDir = path.join(runtimeRoot, "client")
+        if (!manifest) {
+          const manifestFile = path.join(clientDir, ".vite/manifest.json")
+          manifest = JSON.parse(fs.readFileSync(manifestFile, "utf-8"))
+        }
+        template = fs.readFileSync(path.join(clientDir, "index.html"), "utf-8")
+        const serverEntryUrl = pathToFileURL(path.join(runtimeRoot, "server/entry-server.js")).href
+        render = (await import(serverEntryUrl)).render
       }
 
       const { pipe, modules, ssrHtml, status, abort, head } = await render(url)
-      const headLinks = isProd ? renderPreloadLinks(modules) : ""
+      const headLinks = isProd ? renderPreloadLinks(modules, manifest) : ""
 
       const templated = template
         .replace("<!--app-head-->", headLinks)

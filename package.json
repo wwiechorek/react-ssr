@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "NODE_ENV=development node server.mjs",
-    "build": "tsc -b && vite build --outDir dist/client --manifest && vite build --ssr src/entry-server.tsx --outDir dist/server",
+    "build": "tsc -b && vite build --outDir dist/client --manifest && vite build --ssr src/entry-server.tsx --outDir dist/server && node scripts/postbuild.mjs",
     "lint": "eslint .",
-    "serve": "NODE_ENV=production node server.mjs",
+    "serve": "NODE_ENV=production node dist/server.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
