@@ -2,7 +2,9 @@ import React from 'react'
 
 const languages: { [key: string]: Array<() => Promise<any>> } = {}
 
-export const LanguageContext = React.createContext({})
+export type LanguageDictionary = Record<string, string>
+
+export const LanguageContext = React.createContext<LanguageDictionary>({} as LanguageDictionary)
 
 export function addLanguages(langs: { [x: string]: () => Promise<any> }) {
     Object.keys(langs).forEach(key => {

@@ -1,20 +1,61 @@
-import { createRootRoute, createRoute, createRouter, HeadContent, lazyRouteComponent, Link, Outlet, Scripts } from "@tanstack/react-router"
-import AboutPage from "./pages/about"
-import { activeLinkStyle, cardStyle, footerStyle, headerStyle, layoutStyle, linkStyle, mainStyle, navStyle } from "./style"
+import {
+  HeadContent,
+  Link,
+  Outlet,
+  createRootRouteWithContext,
+  createRoute,
+  createRouter,
+  lazyRouteComponent,
+  type RouterHistory,
+} from "@tanstack/react-router"
 import { Suspense } from "react"
+import AboutPage from "./pages/about"
+import {
+  activeLinkStyle,
+  cardStyle,
+  footerStyle,
+  headerStackStyle,
+  headerStyle,
+  headerSubtitleStyle,
+  headerTitleStyle,
+  layoutStyle,
+  linkStyle,
+  mainStyle,
+  navStyle,
+} from "./style"
+import { addLanguages, LazyLanguage } from "./core/i18n"
 
-const homeLoader = () => import('./pages/home_loader').then(x => x.loadHomeData())
+const homeLoader = () => import("./pages/home_loader").then((x) => x.loadHomeData())
 
-const rootRoute = createRootRoute({
+export type HeaderState = {
+  title: string
+  subtitle?: string
+}
+
+export type RouterContext = {
+  header: HeaderState
+}
+
+addLanguages({
+  "ptBR": () => import("./ptbr.json")
+})
+
+const rootRoute = createRootRouteWithContext<RouterContext>()({
   component: RootLayout,
 })
 
 export const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/',
+  path: "/",
   loader: homeLoader,
-  component: lazyRouteComponent(() => import('./pages/home')),
-  pendingComponent: lazyRouteComponent(() => import('./pages/home_loading')),
+  component: lazyRouteComponent(() => import("./pages/home")),
+  pendingComponent: lazyRouteComponent(() => import("./pages/home_loading")),
+  beforeLoad: () => ({
+    header: {
+      title: "Receitas em destaque",
+      subtitle: "Dados pré-carregados com TanStack Router",
+    },
+  }),
   head: ({ match }) => {
     const data = match.loaderData?.[0]?.title
     return {
@@ -27,8 +68,14 @@ export const homeRoute = createRoute({
 
 export const aboutRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: 'about',
+  path: "about",
   component: AboutPage,
+  beforeLoad: () => ({
+    header: {
+      title: "Sobre o projeto",
+      subtitle: "TanStack Router com loaders e suspense",
+    },
+  }),
   head: () => ({
     meta: [{ title: 'Sobre · Super App' }, { name: 'description', content: 'Sobre o projeto' }],
   }),
@@ -36,64 +83,97 @@ export const aboutRoute = createRoute({
 
 export const loadRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: 'load',
+  path: "load",
   component: lazyRouteComponent(() => import("./pages/loadRoute")),
+  beforeLoad: () => ({
+    header: {
+      title: "LoadRoute demo",
+      subtitle: "Exemplo com CSS Module isolado",
+    },
+  }),
 })
 
 const routeTree = rootRoute.addChildren([homeRoute, aboutRoute, loadRoute])
 
-const router = createRouter({
-  routeTree,
-  defaultPendingMs: 0,
-  defaultErrorComponent: RouteError,
-  defaultPendingComponent: Loading,
-})
+export type AppRouterContext = RouterContext
 
-declare module '@tanstack/react-router' {
+export const routeModules: Record<string, Array<string>> = {
+  "/": ["src/pages/home.tsx"],
+  "/about": ["src/pages/about.tsx"],
+  "/load": ["src/pages/loadRoute/index.tsx"],
+}
+
+export const createAppRouter = (options?: {
+  history?: RouterHistory
+  context?: Partial<RouterContext>
+}) => {
+  const history = options?.history
+  const baseContext: RouterContext = {
+    header: {
+      title: "Super App",
+      subtitle: undefined,
+      ...options?.context?.header,
+    },
+  }
+
+  return createRouter({
+    routeTree,
+    history,
+    defaultPendingMs: 0,
+    defaultErrorComponent: RouteError,
+    defaultPendingComponent: Loading,
+    context: baseContext,
+  })
+}
+
+export const router = createAppRouter()
+
+declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router
   }
 }
 
-
 function RootLayout() {
-  return (
-    <html>
-      <head>
-        <HeadContent />
-      </head>
-      <body>
+  const { header } = rootRoute.useRouteContext()
 
-        <div style={layoutStyle}>
-          <header style={headerStyle}>
+  return (
+    <LazyLanguage lang={'ptBR'}>
+      <HeadContent />
+      <div style={layoutStyle}>
+        <header style={headerStyle}>
+          <div style={headerStackStyle}>
             <h1 style={{ margin: 0 }}>Super App</h1>
-            <nav style={navStyle}>
-              <Link to="/" preload="intent" activeProps={{ style: activeLinkStyle }} style={linkStyle}>
-                Home
-              </Link>
-              <Link to="/about" preload="intent" activeProps={{ style: activeLinkStyle }} style={linkStyle}>
-                Sobre
-              </Link>
-              <Link to="/load" activeProps={{ style: activeLinkStyle }} style={linkStyle}>
-                Load
-              </Link>
-            </nav>
-          </header>
-          <main style={mainStyle}>
-            <Suspense fallback={<SuspenseLoading />}>
-              <Outlet />
-            </Suspense>
-          </main>
-          <footer style={footerStyle}>© {new Date().getFullYear()} Super App</footer>
-        </div>
-        <Scripts />
-      </body>
-    </html>
+            <div>
+              <strong style={headerTitleStyle}>{header.title}</strong>
+              {header.subtitle ? <span style={headerSubtitleStyle}>{header.subtitle}</span> : null}
+            </div>
+          </div>
+          <nav style={navStyle}>
+            <Link to="/" preload="intent" activeProps={{ style: activeLinkStyle }} style={linkStyle}>
+              Home
+            </Link>
+            <Link to="/about" preload="intent" activeProps={{ style: activeLinkStyle }} style={linkStyle}>
+              Sobre
+            </Link>
+            <Link to="/load" preload="intent" activeProps={{ style: activeLinkStyle }} style={linkStyle}>
+              Load
+            </Link>
+          </nav>
+        </header>
+        <main style={mainStyle}>
+          <Suspense fallback={<SuspenseLoading />}>
+            <Outlet />
+          </Suspense>
+        </main>
+        <footer style={footerStyle}>© {new Date().getFullYear()} Super App</footer>
+      </div>
+    </LazyLanguage>
   )
 }
 
 function SuspenseLoading() {
-    return <div>Suspense loading...</div>
+  return <div>Suspense loading...</div>
 }
 
 function Loading() {

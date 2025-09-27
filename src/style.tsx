@@ -20,6 +20,22 @@ export const headerStyle: CSSProperties = {
   gap: '1rem',
 }
 
+export const headerStackStyle: CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '0.35rem',
+}
+
+export const headerTitleStyle: CSSProperties = {
+  display: 'block',
+  fontSize: '1.05rem',
+}
+
+export const headerSubtitleStyle: CSSProperties = {
+  fontSize: '0.85rem',
+  opacity: 0.85,
+}
+
 export const navStyle: CSSProperties = {
   display: 'flex',
   gap: '1rem',
