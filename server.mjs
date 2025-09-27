@@ -76,10 +76,12 @@ async function createServer() {
         render = (await import("./dist/server/entry-server.js")).render
       }
 
-      const { pipe, modules, ssrHtml, status, abort } = await render(url)
+      const { pipe, modules, ssrHtml, status, abort, head } = await render(url)
       const headLinks = isProd ? renderPreloadLinks(modules) : ""
 
-      const templated = template.replace("<!--app-head-->", headLinks)
+      const templated = template
+        .replace("<!--app-head-->", headLinks)
+        .replace("<!--app-metatags-->", head ?? "")
       const [beforeApp, remainder = ""] = templated.split("<!--app-html-->")
       const [afterApp, tail = ""] = remainder.split("<!--router-state-->")
 

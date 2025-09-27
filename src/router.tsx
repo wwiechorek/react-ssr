@@ -1,5 +1,4 @@
 import {
-  HeadContent,
   Link,
   Outlet,
   createRootRouteWithContext,
@@ -58,9 +57,10 @@ export const homeRoute = createRoute({
   }),
   head: ({ match }) => {
     const data = match.loaderData?.[0]?.title
+    const title = data ? `Hello · ${data}` : 'Super App'
     return {
       meta: [
-        { title: 'Hello . ' + data },
+        { title },
       ]
     }
   }
