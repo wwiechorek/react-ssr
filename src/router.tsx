@@ -23,6 +23,7 @@ import {
   navStyle,
 } from "./style"
 import { addLanguages, LazyLanguage } from "./core/i18n"
+import { usePageMeta, type PageMetaCollector } from './context/PageMeta'
 
 const homeLoader = () => import("./pages/home_loader").then((x) => x.loadHomeData())
 
@@ -32,7 +33,8 @@ export type HeaderState = {
 }
 
 export type RouterContext = {
-  header: HeaderState
+  header: HeaderState,
+  meta?: PageMetaCollector
 }
 
 addLanguages({
@@ -70,6 +72,9 @@ export const aboutRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "about",
   component: AboutPage,
+  loader: ({ context }) => {
+    context.meta?.setData("name", "William")
+  }, 
   beforeLoad: () => ({
     header: {
       title: "Sobre o projeto",
@@ -106,6 +111,7 @@ export const routeModules: Record<string, Array<string>> = {
 export const createAppRouter = (options?: {
   history?: RouterHistory
   context?: Partial<RouterContext>
+  meta?: PageMetaCollector
 }) => {
   const history = options?.history
   const baseContext: RouterContext = {
@@ -114,6 +120,7 @@ export const createAppRouter = (options?: {
       subtitle: undefined,
       ...options?.context?.header,
     },
+    meta: options?.meta
   }
 
   return createRouter({
@@ -136,6 +143,9 @@ declare module "@tanstack/react-router" {
 
 function RootLayout() {
   const { header } = rootRoute.useRouteContext()
+
+  const meta = usePageMeta();
+  meta.setLang('pt-BR')
 
   return (
     <LazyLanguage lang={'ptBR'}>

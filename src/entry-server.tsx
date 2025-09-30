@@ -3,6 +3,7 @@ import { createMemoryHistory } from "@tanstack/history"
 import { renderToPipeableStream } from "react-dom/server"
 import { attachRouterServerSsrUtils } from "@tanstack/router-core/ssr/server"
 import { createAppRouter, routeModules } from "./router"
+import { PageMetaProvider, createPageMetaCollector, type PageMetaSnapshot } from './context/PageMeta'
 
 type RenderResult = {
   status: number
@@ -11,6 +12,7 @@ type RenderResult = {
   modules: Array<string>
   ssrHtml: Promise<string>
   head: string
+  meta: PageMetaSnapshot
 }
 
 const escapeHtml = (value: string) =>
@@ -108,8 +110,11 @@ const collectHeadMarkup = (router: ReturnType<typeof createAppRouter>) => {
 }
 
 export async function render(url: string): Promise<RenderResult> {
+  const metaAPI = createPageMetaCollector()
+
   const router = createAppRouter({
     history: createMemoryHistory({ initialEntries: [url] }),
+    meta: metaAPI
   })
 
   attachRouterServerSsrUtils({ router, manifest: undefined })
@@ -127,7 +132,11 @@ export async function render(url: string): Promise<RenderResult> {
   return await new Promise<RenderResult>((resolve, reject) => {
     let didError = false
 
-    const stream = renderToPipeableStream(<RouterProvider router={router} />, {
+    const stream = renderToPipeableStream(
+      <PageMetaProvider api={metaAPI}>
+        <RouterProvider router={router} />
+      </PageMetaProvider>
+      , {
       onShellError(error) {
         reject(error)
       },
@@ -150,6 +159,7 @@ export async function render(url: string): Promise<RenderResult> {
           modules: Array.from(usedModules),
           ssrHtml,
           head,
+          meta: metaAPI._ssrSnapshot()
         })
       },
     })

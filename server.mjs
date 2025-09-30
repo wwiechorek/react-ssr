@@ -102,12 +102,15 @@ async function createServer() {
         render = (await import(serverEntryUrl)).render
       }
 
-      const { pipe, modules, ssrHtml, status, abort, head } = await render(url)
+      const { pipe, modules, ssrHtml, status, abort, head, meta } = await render(url)
       const headLinks = isProd ? renderPreloadLinks(modules, manifest) : ""
+      const htmlLang = meta?.lang ?? "en"
 
       const templated = template
         .replace("<!--app-head-->", headLinks)
         .replace("<!--app-metatags-->", head ?? "")
+        .replace(/<html[^>]*>/, `<html lang="${htmlLang}">`)
+
       const [beforeApp, remainder = ""] = templated.split("<!--app-html-->")
       const [afterApp, tail = ""] = remainder.split("<!--router-state-->")
 
