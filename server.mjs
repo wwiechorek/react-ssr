@@ -104,7 +104,7 @@ async function createServer() {
 
       const { pipe, modules, ssrHtml, status, abort, head, meta } = await render(url)
       const headLinks = isProd ? renderPreloadLinks(modules, manifest) : ""
-      const htmlLang = meta?.lang ?? "en"
+      const htmlLang = meta._ssrSnapshot().lang ?? "en"
 
       const templated = template
         .replace("<!--app-head-->", headLinks)
