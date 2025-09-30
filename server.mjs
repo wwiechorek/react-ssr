@@ -144,6 +144,7 @@ async function createServer() {
         } catch (error) {
           console.error(error)
         }
+        res.write(`<script class='$mis'>${JSON.stringify(meta._dehydrate())}</script>`)
         res.write(tail)
         res.end()
       })

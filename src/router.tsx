@@ -27,13 +27,7 @@ import { usePageMeta, type PageMetaCollector } from './context/PageMeta'
 
 const homeLoader = () => import("./pages/home_loader").then((x) => x.loadHomeData())
 
-export type HeaderState = {
-  title: string
-  subtitle?: string
-}
-
 export type RouterContext = {
-  header: HeaderState,
   meta?: PageMetaCollector
 }
 
@@ -51,12 +45,6 @@ export const homeRoute = createRoute({
   loader: homeLoader,
   component: lazyRouteComponent(() => import("./pages/home")),
   pendingComponent: lazyRouteComponent(() => import("./pages/home_loading")),
-  beforeLoad: () => ({
-    header: {
-      title: "Receitas em destaque",
-      subtitle: "Dados pré-carregados com TanStack Router",
-    },
-  }),
   head: ({ match }) => {
     const data = match.loaderData?.[0]?.title
     const title = data ? `Hello · ${data}` : 'Super App'
@@ -75,12 +63,6 @@ export const aboutRoute = createRoute({
   loader: ({ context }) => {
     context.meta?.setData("name", "William")
   }, 
-  beforeLoad: () => ({
-    header: {
-      title: "Sobre o projeto",
-      subtitle: "TanStack Router com loaders e suspense",
-    },
-  }),
   head: () => ({
     meta: [{ title: 'Sobre · Super App' }, { name: 'description', content: 'Sobre o projeto' }],
   }),
@@ -90,12 +72,6 @@ export const loadRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "load",
   component: lazyRouteComponent(() => import("./pages/loadRoute")),
-  beforeLoad: () => ({
-    header: {
-      title: "LoadRoute demo",
-      subtitle: "Exemplo com CSS Module isolado",
-    },
-  }),
 })
 
 const routeTree = rootRoute.addChildren([homeRoute, aboutRoute, loadRoute])
@@ -110,26 +86,16 @@ export const routeModules: Record<string, Array<string>> = {
 
 export const createAppRouter = (options?: {
   history?: RouterHistory
-  context?: Partial<RouterContext>
-  meta?: PageMetaCollector
+  context?: RouterContext
 }) => {
   const history = options?.history
-  const baseContext: RouterContext = {
-    header: {
-      title: "Super App",
-      subtitle: undefined,
-      ...options?.context?.header,
-    },
-    meta: options?.meta
-  }
-
   return createRouter({
     routeTree,
     history,
     defaultPendingMs: 0,
     defaultErrorComponent: RouteError,
     defaultPendingComponent: Loading,
-    context: baseContext,
+    context: options?.context ?? {},
   })
 }
 
@@ -142,8 +108,6 @@ declare module "@tanstack/react-router" {
 }
 
 function RootLayout() {
-  const { header } = rootRoute.useRouteContext()
-
   const meta = usePageMeta();
   meta.setLang('pt-BR')
 
@@ -154,8 +118,8 @@ function RootLayout() {
           <div style={headerStackStyle}>
             <h1 style={{ margin: 0 }}>Super App</h1>
             <div>
-              <strong style={headerTitleStyle}>{header.title}</strong>
-              {header.subtitle ? <span style={headerSubtitleStyle}>{header.subtitle}</span> : null}
+              <strong style={headerTitleStyle}>Title</strong>
+              <span style={headerSubtitleStyle}>Subtitle</span>
             </div>
           </div>
           <nav style={navStyle}>

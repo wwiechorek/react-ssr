@@ -3,7 +3,7 @@ import { createMemoryHistory } from "@tanstack/history"
 import { renderToPipeableStream } from "react-dom/server"
 import { attachRouterServerSsrUtils } from "@tanstack/router-core/ssr/server"
 import { createAppRouter, routeModules } from "./router"
-import { PageMetaProvider, createPageMetaCollector, type PageMetaSnapshot } from './context/PageMeta'
+import { PageMetaProvider, createPageMetaCollector, type PageMetaAPI, type PageMetaSnapshot } from './context/PageMeta'
 
 type RenderResult = {
   status: number
@@ -12,7 +12,7 @@ type RenderResult = {
   modules: Array<string>
   ssrHtml: Promise<string>
   head: string
-  meta: PageMetaSnapshot
+  meta: PageMetaAPI
 }
 
 const escapeHtml = (value: string) =>
@@ -114,7 +114,9 @@ export async function render(url: string): Promise<RenderResult> {
 
   const router = createAppRouter({
     history: createMemoryHistory({ initialEntries: [url] }),
-    meta: metaAPI
+    context: {
+      meta: metaAPI
+    }
   })
 
   attachRouterServerSsrUtils({ router, manifest: undefined })
@@ -159,7 +161,7 @@ export async function render(url: string): Promise<RenderResult> {
           modules: Array.from(usedModules),
           ssrHtml,
           head,
-          meta: metaAPI._ssrSnapshot()
+          meta: metaAPI,
         })
       },
     })
