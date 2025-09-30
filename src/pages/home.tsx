@@ -1,12 +1,16 @@
 import type { CSSProperties } from "react"
 import { cardStyle } from "../style"
 import { homeRoute } from "../router"
+import { Helmet } from "@dr.pogodin/react-helmet"
 
 function HomePage() {
   const recipes = homeRoute.useLoaderData()
 
   return (
     <section style={cardStyle}>
+      <Helmet>
+        <title>{recipes[0].title}</title>
+      </Helmet>
       <h2>Bem-vindo!</h2>
       <p>
         Para demonstrar o pré-carregamento, buscamos receitas reais de café de uma API pública.

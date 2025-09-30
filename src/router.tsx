@@ -1,10 +1,10 @@
 import {
   Link,
   Outlet,
-  createRootRouteWithContext,
   createRoute,
   createRouter,
   lazyRouteComponent,
+  createRootRoute,
   type RouterHistory,
 } from "@tanstack/react-router"
 import { Suspense } from "react"
@@ -15,31 +15,21 @@ import {
   footerStyle,
   headerStackStyle,
   headerStyle,
-  headerSubtitleStyle,
-  headerTitleStyle,
   layoutStyle,
   linkStyle,
   mainStyle,
   navStyle,
 } from "./style"
 import { addLanguages, LazyLanguage } from "./core/i18n"
+import { Helmet } from "@dr.pogodin/react-helmet"
 
 const homeLoader = () => import("./pages/home_loader").then((x) => x.loadHomeData())
-
-export type HeaderState = {
-  title: string
-  subtitle?: string
-}
-
-export type RouterContext = {
-  header: HeaderState
-}
 
 addLanguages({
   "ptBR": () => import("./ptbr.json")
 })
 
-const rootRoute = createRootRouteWithContext<RouterContext>()({
+const rootRoute = createRootRoute({
   component: RootLayout,
 })
 
@@ -49,53 +39,21 @@ export const homeRoute = createRoute({
   loader: homeLoader,
   component: lazyRouteComponent(() => import("./pages/home")),
   pendingComponent: lazyRouteComponent(() => import("./pages/home_loading")),
-  beforeLoad: () => ({
-    header: {
-      title: "Receitas em destaque",
-      subtitle: "Dados pré-carregados com TanStack Router",
-    },
-  }),
-  head: ({ match }) => {
-    const data = match.loaderData?.[0]?.title
-    const title = data ? `Hello · ${data}` : 'Super App'
-    return {
-      meta: [
-        { title },
-      ]
-    }
-  }
 })
 
 export const aboutRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "about",
   component: AboutPage,
-  beforeLoad: () => ({
-    header: {
-      title: "Sobre o projeto",
-      subtitle: "TanStack Router com loaders e suspense",
-    },
-  }),
-  head: () => ({
-    meta: [{ title: 'Sobre · Super App' }, { name: 'description', content: 'Sobre o projeto' }],
-  }),
 })
 
 export const loadRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "load",
   component: lazyRouteComponent(() => import("./pages/loadRoute")),
-  beforeLoad: () => ({
-    header: {
-      title: "LoadRoute demo",
-      subtitle: "Exemplo com CSS Module isolado",
-    },
-  }),
 })
 
 const routeTree = rootRoute.addChildren([homeRoute, aboutRoute, loadRoute])
-
-export type AppRouterContext = RouterContext
 
 export const routeModules: Record<string, Array<string>> = {
   "/": ["src/pages/home.tsx"],
@@ -105,16 +63,8 @@ export const routeModules: Record<string, Array<string>> = {
 
 export const createAppRouter = (options?: {
   history?: RouterHistory
-  context?: Partial<RouterContext>
 }) => {
   const history = options?.history
-  const baseContext: RouterContext = {
-    header: {
-      title: "Super App",
-      subtitle: undefined,
-      ...options?.context?.header,
-    },
-  }
 
   return createRouter({
     routeTree,
@@ -122,7 +72,6 @@ export const createAppRouter = (options?: {
     defaultPendingMs: 0,
     defaultErrorComponent: RouteError,
     defaultPendingComponent: Loading,
-    context: baseContext,
   })
 }
 
@@ -135,18 +84,16 @@ declare module "@tanstack/react-router" {
 }
 
 function RootLayout() {
-  const { header } = rootRoute.useRouteContext()
-
   return (
     <LazyLanguage lang={'ptBR'}>
+      <Helmet>
+        <html lang={'pt-BR'} />
+        <title>Helmet</title>
+      </Helmet>
       <div style={layoutStyle}>
         <header style={headerStyle}>
           <div style={headerStackStyle}>
             <h1 style={{ margin: 0 }}>Super App</h1>
-            <div>
-              <strong style={headerTitleStyle}>{header.title}</strong>
-              {header.subtitle ? <span style={headerSubtitleStyle}>{header.subtitle}</span> : null}
-            </div>
           </div>
           <nav style={navStyle}>
             <Link to="/" preload="intent" activeProps={{ style: activeLinkStyle }} style={linkStyle}>

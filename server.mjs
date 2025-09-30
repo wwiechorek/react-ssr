@@ -102,12 +102,15 @@ async function createServer() {
         render = (await import(serverEntryUrl)).render
       }
 
-      const { pipe, modules, ssrHtml, status, abort, head } = await render(url)
+      const { pipe, modules, ssrHtml, status, abort, helmet } = await render(url)
       const headLinks = isProd ? renderPreloadLinks(modules, manifest) : ""
 
-      const templated = template
+      const head = helmetParse(helmet)
+
+      const templated = replaceTagWithHelmetAttributes(template, helmet)
         .replace("<!--app-head-->", headLinks)
         .replace("<!--app-metatags-->", head ?? "")
+        
       const [beforeApp, remainder = ""] = templated.split("<!--app-html-->")
       const [afterApp, tail = ""] = remainder.split("<!--router-state-->")
 
@@ -155,8 +158,41 @@ async function createServer() {
 
   const port = Number(process.env.PORT) || 5173
   app.listen(port, () => {
-    console.log(`SSR server running at http://localhost:${port}`)
+    console.log(`SSR server running at :${port}`)
   })
+}
+
+function helmetParse(helmet) {
+  if (!helmet) return ""
+
+  let head = ``
+
+  head += helmet.title?.toString?.() ?? ""
+  head += helmet.meta?.toString?.() ?? ""
+  head += helmet.link?.toString?.() ?? ""
+  head += helmet.style?.toString?.() ?? ""
+  head += helmet.script?.toString?.() ?? ""
+
+  return head
+}
+
+function replaceTagWithHelmetAttributes(template, helmet) {
+  if (!helmet) return template
+
+  const htmlAttributes = helmet.htmlAttributes?.toString?.()
+  const bodyAttributes = helmet.bodyAttributes?.toString?.()
+
+  let result = template
+
+  if (htmlAttributes?.trim()) {
+    result = result.replace(/<html\b[^>]*>/i, `<html ${htmlAttributes.trim()}>`)
+  }
+
+  if (bodyAttributes?.trim()) {
+    result = result.replace(/<body\b[^>]*>/i, `<body ${bodyAttributes.trim()}>`)
+  }
+
+  return result
 }
 
 createServer()
